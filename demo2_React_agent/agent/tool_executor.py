@@ -7,6 +7,7 @@ class ToolExecutor:
     def __init__(self):
         self.tools: Dict[str, Dict[str, Any]] = {}
 
+    # 把工具放进工具仓库内
     def registerTool(self, name: str, description: str, func: callable):
         """
         向工具箱中注册一个新工具。

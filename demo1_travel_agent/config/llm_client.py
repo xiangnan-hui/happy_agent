@@ -46,5 +46,3 @@ class OpenAICompatibleClient:
             return f"LLM调用失败: {e}"
 
 
-class HelloAgentsLLM:
-    pass

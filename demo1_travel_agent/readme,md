@@ -1,0 +1,79 @@
+# Travel Agent Demo 整体执行流程
+
+1. 用户在 app.py 中输入问题，例如：
+
+   帮我查询今天北京的天气，并推荐一个合适的旅游景点。
+
+2. app.py 初始化 LLM 对象（Qwen3-Max）并加载系统提示词（Prompt）。
+
+3. 系统提示词中提前告诉 LLM：
+
+   * 你是一个旅行助手；
+   * 可以使用两个工具：
+
+     * get_weather(city)
+     * get_attraction(city, weather)
+   * 必须按照 Thought + Action 的格式回答；
+   * 当获得最终答案时使用 Finish[] 结束。
+
+4. app.py 将用户问题和系统提示词一起发送给 LLM。
+
+5. LLM 分析用户问题后，发现需要先获取天气信息，于是返回：
+
+   Thought: 先查询北京天气
+
+   Action: get_weather(city="北京")
+
+6. app.py 解析 LLM 返回的 Action，提取：
+
+   * tool_name = get_weather
+   * kwargs = {"city":"北京"}
+
+7. app.py 在 available_tools 中找到对应工具：
+
+   get_weather()
+
+   并真正执行该 Python 函数。
+
+8. get_weather 调用 wttr.in 天气 API，获取北京实时天气并返回结果。
+
+9. app.py 将工具返回结果包装成：
+
+   Observation: 北京当前天气为 Smoky haze，22℃
+
+   保存到历史记录中。
+
+10. app.py 再次将历史记录发送给 LLM。
+
+11. LLM 看到天气已经获取成功，于是返回：
+
+    Thought: 已获取天气，接下来推荐景点
+
+    Action: get_attraction(city="北京", weather="Smoky haze")
+
+12. app.py 再次解析 Action，并执行：
+
+    get_attraction()
+
+13. get_attraction 调用 Tavily Search 搜索适合当前天气的旅游景点。
+
+14. 搜索结果返回后，app.py 再次生成 Observation 并加入历史记录。
+
+15. app.py 第三次调用 LLM。
+
+16. LLM 发现：
+
+    * 天气信息已获取；
+    * 景点信息已获取；
+
+    已具备回答用户问题的全部信息。
+
+17. LLM 返回：
+
+    Action: Finish[最终答案]
+
+18. app.py 检测到 Finish 指令，提取最终答案并输出给用户。
+
+19. 整个 Agent 流程结束。
+
+Travel Agent = Prompt + LLM推理 + Action解析 + Tool调用 + Observation反馈 + 多轮循环 + Finish结束
